@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Azure AI Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --azure: #0078d4;
+      --azure-dark: #004e8c;
+      --azure-light: #50a3e0;
+      --azure-glow: #0078d430;
+      --bg: #050c14;
+      --bg2: #0a1628;
+      --bg3: #0d1f3c;
+      --surface: #0f2540;
+      --surface2: #162e50;
+      --border: #1e3d62;
+      --text: #e2eeff;
+      --text2: #8ab4d8;
+      --text3: #4d7faa;
+      --success: #3dd68c;
+      --warning: #ffd166;
+      --danger: #ff5f5f;
+      --radius: 12px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Background ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 0%, #0078d420 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 100%, #004e8c18 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Grid overlay ── */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 40px 40px;
+      opacity: 0.15;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      height: 64px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(5, 12, 20, 0.9);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.5px;
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--azure), var(--azure-dark));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .logo span { color: var(--azure-light); }
+
+    .header-right { display: flex; align-items: center; gap: 16px; }
+
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .status-text { font-size: 13px; color: var(--text2); }
+
+    .btn-connect {
+      padding: 8px 20px;
+      border-radius: 8px;
+      border: 1px solid var(--azure);
+      background: transparent;
+      color: var(--azure-light);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-connect:hover { background: var(--azure-glow); }
+
+    /* ── Main layout ── */
+    main {
+      display: grid;
+      grid-template-columns: 280px 1fr 320px;
+      flex: 1;
+      height: calc(100vh - 64px);
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      border-right: 1px solid var(--border);
+      padding: 24px 16px;
+      overflow-y: auto;
+      background: rgba(10, 22, 40, 0.6);
+    }
+
+    .sidebar-section { margin-bottom: 28px; }
+
+    .sidebar-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text3);
+      padding: 0 8px;
+      margin-bottom: 8px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text2);
+      transition: all 0.15s;
+      margin-bottom: 2px;
+    }
+    .nav-item:hover { background: var(--surface); color: var(--text); }
+    .nav-item.active { background: var(--azure-glow); color: var(--azure-light); border: 1px solid var(--azure)30; }
+    .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+    /* ── Resources grid ── */
+    .resource-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid;
+      cursor: pointer;
+      transition: all 0.15s;
+      margin: 3px;
+    }
+    .rc-compute { color: #60b3ff; border-color: #60b3ff40; background: #60b3ff10; }
+    .rc-storage { color: #a78bfa; border-color: #a78bfa40; background: #a78bfa10; }
+    .rc-network { color: #34d399; border-color: #34d39940; background: #34d39910; }
+    .rc-db { color: #fb923c; border-color: #fb923c40; background: #fb923c10; }
+    .rc-ai { color: #f472b6; border-color: #f472b640; background: #f472b610; }
+    .rc-security { color: #facc15; border-color: #facc1540; background: #facc1510; }
+    .resource-chip:hover { filter: brightness(1.3); transform: translateY(-1px); }
+
+    /* ── Chat area ── */
+    .chat-area {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: rgba(5, 12, 20, 0.4);
+    }
+
+    .chat-header {
+      padding: 20px 28px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .chat-title { font-size: 16px; font-weight: 600; }
+    .chat-subtitle { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+    .chat-actions { display: flex; gap: 8px; }
+    .icon-btn {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text2);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.15s;
+    }
+    .icon-btn:hover { background: var(--surface); color: var(--text); }
+
+    /* ── Messages ── */
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .messages::-webkit-scrollbar { width: 4px; }
+    .messages::-webkit-scrollbar-track { background: transparent; }
+    .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .message { display: flex; gap: 12px; animation: msgIn 0.3s ease; }
+    @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+    .message.user { flex-direction: row-reverse; }
+
+    .avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .avatar-ai { background: linear-gradient(135deg, var(--azure-dark), var(--azure)); }
+    .avatar-user { background: var(--surface2); border: 1px solid var(--border); }
+
+    .msg-content { max-width: 75%; }
+
+    .msg-bubble {
+      padding: 14px 18px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .message.ai .msg-bubble {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top-left-radius: 4px;
+    }
+    .message.user .msg-bubble {
+      background: linear-gradient(135deg, var(--azure-dark), var(--azure));
+      border-top-right-radius: 4px;
+    }
+
+    .msg-time {
+      font-size: 11px;
+      color: var(--text3);
+      margin-top: 4px;
+      padding: 0 4px;
+    }
+    .message.user .msg-time { text-align: right; }
+
+    /* ── Action cards inside messages ── */
+    .action-card {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 10px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+    }
+    .action-card-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+    }
+    .action-steps { display: flex; flex-direction: column; gap: 6px; }
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text2);
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .step:last-child { border-bottom: none; }
+    .step-num {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: var(--azure-dark);
+      color: var(--azure-light);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .step.done .step-num { background: var(--success)30; color: var(--success); }
+    .step.running .step-num { background: var(--azure-glow); color: var(--azure); animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .confirm-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .btn-confirm {
+      flex: 1;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-yes { background: var(--azure); color: white; }
+    .btn-yes:hover { background: var(--azure-dark); }
+    .btn-no { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+    .btn-no:hover { background: var(--surface); }
+
+    /* ── Input area ── */
+    .input-area {
+      padding: 20px 28px;
+      border-top: 1px solid var(--border);
+      background: rgba(5, 12, 20, 0.8);
+    }
+
+    .quick-actions { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .qa-chip {
+      padding: 6px 14px;
+      border-radius: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text2);
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .qa-chip:hover { border-color: var(--azure); color: var(--azure-light); background: var(--azure-glow); }
+
+    .input-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .textarea-wrap {
+      flex: 1;
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      transition: border-color 0.2s;
+    }
+    .textarea-wrap:focus-within { border-color: var(--azure); }
+
+    textarea {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 14px;
+      padding: 14px 16px;
+      resize: none;
+      line-height: 1.5;
+      max-height: 140px;
+    }
+    textarea::placeholder { color: var(--text3); }
+
+    .send-btn {
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--azure), var(--azure-dark));
+      border: none;
+      color: white;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+    .send-btn:hover { transform: scale(1.05); }
+    .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    /* ── Right panel ── */
+    .right-panel {
+      border-left: 1px solid var(--border);
+      padding: 24px 20px;
+      overflow-y: auto;
+      background: rgba(10, 22, 40, 0.6);
+    }
+
+    .panel-section { margin-bottom: 28px; }
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text3);
+      margin-bottom: 14px;
+    }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .metric-label { font-size: 13px; color: var(--text2); }
+    .metric-value { font-size: 20px; font-weight: 700; color: var(--azure-light); }
+    .metric-sub { font-size: 11px; color: var(--text3); }
+
+    .resource-list { display: flex; flex-direction: column; gap: 6px; }
+    .res-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .res-icon { font-size: 16px; }
+    .res-name { flex: 1; color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .res-status { font-size: 11px; padding: 2px 8px; border-radius: 10px; }
+    .s-running { background: var(--success)20; color: var(--success); }
+    .s-stopped { background: var(--danger)20; color: var(--danger); }
+    .s-creating { background: var(--azure-glow); color: var(--azure-light); }
+
+    /* ── History ── */
+    .history-item {
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--text2);
+      border-left: 2px solid var(--border);
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .history-item:hover { border-left-color: var(--azure); color: var(--text); background: var(--surface); }
+    .history-time { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+    /* ── Typing indicator ── */
+    .typing { display: flex; gap: 4px; padding: 4px 0; }
+    .typing span {
+      width: 6px; height: 6px;
+      background: var(--azure-light);
+      border-radius: 50%;
+      animation: bounce 1.2s infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+    /* ── Code block ── */
+    .code-block {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 10px;
+      overflow-x: auto;
+      white-space: pre;
+      color: var(--azure-light);
+    }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 12, 20, 0.85);
+      backdrop-filter: blur(8px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      width: 480px;
+      max-width: 90vw;
+      transform: translateY(20px);
+      transition: transform 0.2s;
+    }
+    .modal-overlay.open .modal { transform: none; }
+    .modal-title { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+    .modal-sub { font-size: 13px; color: var(--text2); margin-bottom: 24px; }
+    .form-group { margin-bottom: 16px; }
+    .form-label { font-size: 13px; color: var(--text2); margin-bottom: 6px; display: block; }
+    .form-input {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-input:focus { border-color: var(--azure); }
+    .form-select {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      appearance: none;
+    }
+    .modal-actions { display: flex; gap: 10px; margin-top: 24px; }
+    .btn-primary {
+      flex: 1;
+      padding: 12px;
+      background: var(--azure);
+      border: none;
+      border-radius: 8px;
+      color: white;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-primary:hover { background: var(--azure-dark); }
+    .btn-secondary {
+      flex: 1;
+      padding: 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text2);
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-secondary:hover { background: var(--surface); }
+
+    /* ── Toast ── */
+    .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 300; display: flex; flex-direction: column; gap: 8px; }
+    .toast {
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      animation: toastIn 0.3s ease;
+      max-width: 320px;
+    }
+    .toast.success { border-left: 3px solid var(--success); color: var(--success); }
+    .toast.info { border-left: 3px solid var(--azure); color: var(--azure-light); }
+    .toast.error { border-left: 3px solid var(--danger); color: var(--danger); }
+    @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
+
+    @media (max-width: 1100px) {
+      main { grid-template-columns: 240px 1fr; }
+      .right-panel { display: none; }
+    }
+    @media (max-width: 720px) {
+      main { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">☁️</div>
+      Azure <span>AI Manager</span>
+    </div>
+    <div class="header-right">
+      <div class="status-dot"></div>
+      <span class="status-text" id="connectionStatus">Não conectado</span>
+      <button class="btn-connect" onclick="openModal()">⚡ Conectar Azure</button>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Navegação</div>
+        <div class="nav-item active" onclick="setNav(this,'chat')">
+          <span class="icon">💬</span> Assistente IA
+        </div>
+        <div class="nav-item" onclick="setNav(this,'resources')">
+          <span class="icon">📦</span> Recursos
+        </div>
+        <div class="nav-item" onclick="setNav(this,'analysis')">
+          <span class="icon">📊</span> Análise
+        </div>
+        <div class="nav-item" onclick="setNav(this,'costs')">
+          <span class="icon">💰</span> Custos
+        </div>
+        <div class="nav-item" onclick="setNav(this,'security')">
+          <span class="icon">🔒</span> Segurança
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-label">Criar Recursos</div>
+        <div class="resource-chip rc-compute" onclick="quickCreate('VM')">🖥️ Virtual Machine</div>
+        <div class="resource-chip rc-storage" onclick="quickCreate('Storage')">🗄️ Storage Account</div>
+        <div class="resource-chip rc-network" onclick="quickCreate('VNet')">🌐 Virtual Network</div>
+        <div class="resource-chip rc-db" onclick="quickCreate('SQL')">🛢️ SQL Database</div>
+        <div class="resource-chip rc-ai" onclick="quickCreate('OpenAI')">🤖 Azure OpenAI</div>
+        <div class="resource-chip rc-ai" onclick="quickCreate('Functions')">⚡ Azure Functions</div>
+        <div class="resource-chip rc-compute" onclick="quickCreate('AKS')">☸️ AKS Cluster</div>
+        <div class="resource-chip rc-security" onclick="quickCreate('KeyVault')">🔑 Key Vault</div>
+        <div class="resource-chip rc-network" onclick="quickCreate('AppGW')">🔀 App Gateway</div>
+        <div class="resource-chip rc-compute" onclick="quickCreate('AppService')">🌍 App Service</div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-label">Análise Rápida</div>
+        <div class="nav-item" onclick="sendQuick('Analise todos os meus recursos e me dê um relatório de saúde')">
+          <span class="icon">🏥</span> Health Check
+        </div>
+        <div class="nav-item" onclick="sendQuick('Quais recursos estão gerando mais custos?')">
+          <span class="icon">📈</span> Top Custos
+        </div>
+        <div class="nav-item" onclick="sendQuick('Liste vulnerabilidades de segurança no ambiente')">
+          <span class="icon">⚠️</span> Vulnerabilidades
+        </div>
+        <div class="nav-item" onclick="sendQuick('Mostre recursos parados que posso desligar')">
+          <span class="icon">💤</span> Recursos Ociosos
+        </div>
+      </div>
+    </aside>
+
+    <!-- Chat -->
+    <section class="chat-area">
+      <div class="chat-header">
+        <div>
+          <div class="chat-title">🤖 Assistente Azure IA</div>
+          <div class="chat-subtitle">Gerencie sua infraestrutura com linguagem natural</div>
+        </div>
+        <div class="chat-actions">
+          <button class="icon-btn" title="Limpar chat" onclick="clearChat()">🗑️</button>
+          <button class="icon-btn" title="Exportar conversa" onclick="exportChat()">📤</button>
+          <button class="icon-btn" title="Configurações" onclick="openModal()">⚙️</button>
+        </div>
+      </div>
+
+      <div class="messages" id="messages"></div>
+
+      <div class="input-area">
+        <div class="quick-actions">
+          <div class="qa-chip" onclick="sendQuick('Crie uma VM Windows Server 2022 com 4 vCPUs')">🖥️ Criar VM</div>
+          <div class="qa-chip" onclick="sendQuick('Analise o ambiente e mostre um resumo completo')">📊 Analisar ambiente</div>
+          <div class="qa-chip" onclick="sendQuick('Crie um Storage Account com redundância LRS')">🗄️ Criar Storage</div>
+          <div class="qa-chip" onclick="sendQuick('Quais são os meus recursos Azure atualmente?')">📋 Listar recursos</div>
+          <div class="qa-chip" onclick="sendQuick('Crie uma Azure Function App com Python 3.11')">⚡ Criar Function</div>
+        </div>
+        <div class="input-row">
+          <div class="textarea-wrap">
+            <textarea id="userInput" rows="2" placeholder="Peça ao assistente para criar, gerenciar ou analisar recursos Azure... Ex: 'Crie uma VM com 8GB de RAM no Brasil Sul'" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+          </div>
+          <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Panel -->
+    <aside class="right-panel">
+      <div class="panel-section">
+        <div class="panel-title">📊 Métricas</div>
+        <div class="metric-card">
+          <div>
+            <div class="metric-label">Total de Recursos</div>
+            <div class="metric-sub">Todos os tipos</div>
+          </div>
+          <div>
+            <div class="metric-value" id="metricTotal">—</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div>
+            <div class="metric-label">Custo Estimado</div>
+            <div class="metric-sub">Este mês</div>
+          </div>
+          <div>
+            <div class="metric-value" id="metricCost">—</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div>
+            <div class="metric-label">Região Principal</div>
+            <div class="metric-sub">Localização</div>
+          </div>
+          <div>
+            <div class="metric-value" style="font-size:14px;" id="metricRegion">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-title">🔧 Recursos Ativos</div>
+        <div class="resource-list" id="resourceList">
+          <div style="font-size:13px; color:var(--text3); text-align:center; padding:20px 0;">
+            Conecte-se ao Azure para ver os recursos
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-title">🕒 Histórico de Ações</div>
+        <div id="actionHistory">
+          <div style="font-size:13px; color:var(--text3);">Nenhuma ação ainda</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- Config Modal -->
+<div class="modal-overlay" id="configModal">
+  <div class="modal">
+    <div class="modal-title">⚡ Conectar ao Azure</div>
+    <div class="modal-sub">Configure as credenciais para gerenciar seu ambiente Azure via IA</div>
+
+    <div class="form-group">
+      <label class="form-label">🔑 Subscription ID</label>
+      <input type="text" class="form-input" id="subscriptionId" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">🏢 Tenant ID</label>
+      <input type="text" class="form-input" id="tenantId" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">🤖 Client ID (App Registration)</label>
+      <input type="text" class="form-input" id="clientId" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">🔐 Client Secret</label>
+      <input type="password" class="form-input" id="clientSecret" placeholder="••••••••••••••••••••••" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">🌍 Região Padrão</label>
+      <select class="form-select" id="defaultRegion">
+        <option value="brazilsouth">Brazil South (São Paulo)</option>
+        <option value="eastus">East US</option>
+        <option value="eastus2">East US 2</option>
+        <option value="westus2">West US 2</option>
+        <option value="westeurope">West Europe</option>
+        <option value="eastasia">East Asia</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">🔗 URL da Azure Function (Backend)</label>
+      <input type="text" class="form-input" id="functionUrl" placeholder="https://seu-app.azurewebsites.net" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn-primary" onclick="saveConfig()">✅ Salvar e Conectar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+/* ─── State ─── */
+const state = {
+  config: JSON.parse(localStorage.getItem('azConfig') || '{}'),
+  messages: [],
+  resources: [],
+  history: [],
+  connected: false,
+  loading: false,
+  pendingAction: null
+};
+
+/* ─── Init ─── */
+window.onload = () => {
+  if (state.config.functionUrl) {
+    setConnected(true);
+  }
+  renderWelcome();
+  loadStoredConfig();
+};
+
+function loadStoredConfig() {
+  const c = state.config;
+  if (c.subscriptionId) document.getElementById('subscriptionId').value = c.subscriptionId;
+  if (c.tenantId) document.getElementById('tenantId').value = c.tenantId;
+  if (c.clientId) document.getElementById('clientId').value = c.clientId;
+  if (c.defaultRegion) document.getElementById('defaultRegion').value = c.defaultRegion;
+  if (c.functionUrl) document.getElementById('functionUrl').value = c.functionUrl;
+}
+
+/* ─── Welcome message ─── */
+function renderWelcome() {
+  addMessage('ai', `👋 **Olá! Sou o Azure AI Manager.**
+
+Posso ajudá-lo a **criar, gerenciar e analisar** recursos no Microsoft Azure usando linguagem natural — sem precisar conhecer comandos técnicos!
+
+**O que posso fazer por você:**
+• 🖥️ Criar VMs, bancos de dados, redes virtuais
+• 📊 Analisar seu ambiente e detectar problemas
+• 💰 Identificar recursos ociosos e economias
+• 🔒 Verificar configurações de segurança
+• ⚡ Automatizar tarefas repetitivas
+
+**Para começar**, clique em **⚡ Conectar Azure** no canto superior direito e informe suas credenciais.
+
+Ou me peça qualquer coisa — por exemplo:
+_"Crie uma máquina virtual com Windows Server 2022 no Brasil Sul"_`);
+}
+
+/* ─── Messages ─── */
+function addMessage(type, text, extra) {
+  const id = Date.now();
+  state.messages.push({ id, type, text, extra, time: new Date() });
+  renderMessages();
+  return id;
+}
+
+function renderMessages() {
+  const container = document.getElementById('messages');
+  container.innerHTML = '';
+  state.messages.forEach(msg => {
+    const div = document.createElement('div');
+    div.className = `message ${msg.type}`;
+    div.id = `msg-${msg.id}`;
+
+    const avatar = document.createElement('div');
+    avatar.className = `avatar avatar-${msg.type}`;
+    avatar.textContent = msg.type === 'ai' ? '🤖' : '👤';
+
+    const content = document.createElement('div');
+    content.className = 'msg-content';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+    bubble.innerHTML = formatText(msg.text);
+
+    const time = document.createElement('div');
+    time.className = 'msg-time';
+    time.textContent = msg.time.toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'});
+
+    content.appendChild(bubble);
+
+    if (msg.extra) {
+      content.appendChild(renderExtra(msg.extra, msg.id));
+    }
+
+    content.appendChild(time);
+    div.appendChild(avatar);
+    div.appendChild(content);
+    container.appendChild(div);
+  });
+  container.scrollTop = container.scrollHeight;
+}
+
+function formatText(text) {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/`(.+?)`/g, `<code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg);padding:2px 6px;border-radius:4px;color:var(--azure-light);">$1</code>`)
+    .replace(/\n/g, '<br>');
+}
+
+function renderExtra(extra, msgId) {
+  const card = document.createElement('div');
+  card.className = 'action-card';
+
+  if (extra.type === 'plan') {
+    card.innerHTML = `<div class="action-card-title">📋 Plano de Execução</div>`;
+    const steps = document.createElement('div');
+    steps.className = 'action-steps';
+    extra.steps.forEach((s, i) => {
+      const step = document.createElement('div');
+      step.className = 'step';
+      step.innerHTML = `<div class="step-num">${i+1}</div><span>${s}</span>`;
+      steps.appendChild(step);
+    });
+    card.appendChild(steps);
+
+    const actions = document.createElement('div');
+    actions.className = 'confirm-actions';
+    actions.innerHTML = `
+      <button class="btn-confirm btn-yes" onclick="executeAction('${msgId}')">✅ Confirmar e Executar</button>
+      <button class="btn-confirm btn-no" onclick="cancelAction('${msgId}')">❌ Cancelar</button>
+    `;
+    card.appendChild(actions);
+    state.pendingAction = extra;
+  }
+
+  if (extra.type === 'progress') {
+    card.innerHTML = `<div class="action-card-title">⚙️ Executando</div>`;
+    const steps = document.createElement('div');
+    steps.className = 'action-steps';
+    extra.steps.forEach((s, i) => {
+      const step = document.createElement('div');
+      const cls = i < extra.done ? 'done' : i === extra.done ? 'running' : '';
+      step.className = `step ${cls}`;
+      const icon = i < extra.done ? '✓' : i === extra.done ? '↻' : String(i+1);
+      step.innerHTML = `<div class="step-num">${icon}</div><span>${s}</span>`;
+      steps.appendChild(step);
+    });
+    card.appendChild(steps);
+  }
+
+  if (extra.type === 'result') {
+    card.innerHTML = `<div class="action-card-title">${extra.success ? '✅ Concluído' : '❌ Erro'}</div>`;
+    const p = document.createElement('div');
+    p.style.cssText = 'font-size:13px;color:var(--text2);';
+    p.textContent = extra.message;
+    card.appendChild(p);
+    if (extra.details) {
+      const code = document.createElement('div');
+      code.className = 'code-block';
+      code.textContent = extra.details;
+      card.appendChild(code);
+    }
+  }
+
+  if (extra.type === 'analysis') {
+    card.innerHTML = `<div class="action-card-title">📊 Resultado da Análise</div>`;
+    extra.items.forEach(item => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;';
+      row.innerHTML = `<span style="color:var(--text2)">${item.label}</span><span style="color:${item.color||'var(--text)'}; font-weight:600;">${item.value}</span>`;
+      card.appendChild(row);
+    });
+  }
+
+  return card;
+}
+
+/* ─── Typing indicator ─── */
+function showTyping() {
+  const id = `typing-${Date.now()}`;
+  const container = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'message ai';
+  div.id = id;
+  div.innerHTML = `
+    <div class="avatar avatar-ai">🤖</div>
+    <div class="msg-content">
+      <div class="msg-bubble">
+        <div class="typing"><span></span><span></span><span></span></div>
+      </div>
+    </div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return id;
+}
+
+function hideTyping(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+/* ─── Send message ─── */
+async function sendMessage() {
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text || state.loading) return;
+
+  input.value = '';
+  input.style.height = '';
+  addMessage('user', text);
+  await processMessage(text);
+}
+
+function sendQuick(text) {
+  document.getElementById('userInput').value = text;
+  sendMessage();
+}
+
+function quickCreate(type) {
+  const msgs = {
+    VM: 'Quero criar uma Virtual Machine. Me ajude com as opções disponíveis.',
+    Storage: 'Quero criar um Storage Account. Quais configurações você recomenda?',
+    VNet: 'Crie uma Virtual Network com subnets separadas para aplicação e banco de dados.',
+    SQL: 'Quero criar um banco de dados Azure SQL. Me mostre as opções.',
+    OpenAI: 'Quero provisionar um recurso Azure OpenAI com GPT-4. Como fazer?',
+    Functions: 'Crie uma Azure Function App com Python 3.11 no Brasil Sul.',
+    AKS: 'Quero criar um cluster AKS. Quais configurações devo considerar?',
+    KeyVault: 'Crie um Key Vault para armazenar secrets da minha aplicação.',
+    AppGW: 'Quero configurar um Application Gateway. Me explique o processo.',
+    AppService: 'Crie um App Service Plan e Web App para hospedar minha aplicação.'
+  };
+  sendQuick(msgs[type] || `Crie um recurso do tipo ${type}`);
+}
+
+/* ─── Process message with AI ─── */
+async function processMessage(userText) {
+  state.loading = true;
+  document.getElementById('sendBtn').disabled = true;
+
+  const typingId = showTyping();
+
+  try {
+    const systemPrompt = buildSystemPrompt();
+    const response = await callClaude(systemPrompt, userText);
+    hideTyping(typingId);
+    handleAIResponse(response);
+  } catch (err) {
+    hideTyping(typingId);
+    addMessage('ai', `❌ **Erro ao processar:** ${err.message}\n\nVerifique sua conexão e tente novamente.`);
+  }
+
+  state.loading = false;
+  document.getElementById('sendBtn').disabled = false;
+}
+
+function buildSystemPrompt() {
+  const cfg = state.config;
+  return `Você é o Azure AI Manager, um assistente especialista em Microsoft Azure que ajuda usuários a criar, gerenciar e analisar recursos na nuvem.
+
+CONFIGURAÇÃO DO USUÁRIO:
+- Subscription ID: ${cfg.subscriptionId || 'não configurado'}
+- Tenant ID: ${cfg.tenantId || 'não configurado'}
+- Região padrão: ${cfg.defaultRegion || 'brazilsouth'}
+- Conectado: ${state.connected ? 'SIM' : 'NÃO'}
+
+RECURSOS ATIVOS: ${JSON.stringify(state.resources)}
+
+SUAS RESPONSABILIDADES:
+1. Entender pedidos em português brasileiro natural
+2. Sempre explicar o que será feito ANTES de fazer
+3. Apresentar um plano passo-a-passo claro
+4. Pedir confirmação do usuário antes de executar qualquer criação/alteração/exclusão
+5. Usar linguagem simples, acessível para leigos
+6. Dar dicas sobre custos, segurança e boas práticas
+
+FORMATO DE RESPOSTA:
+- Seja amigável e didático
+- Explique cada passo em linguagem simples
+- Use emojis para tornar mais visual
+- Quando for criar um recurso, gere um JSON de resposta assim:
+
+AÇÃO: JSON_PLAN
+{
+  "action": "create|delete|modify|analyze",
+  "resource": "tipo do recurso",
+  "steps": ["passo 1", "passo 2", "passo 3"],
+  "details": { "nome": "...", "sku": "...", "regiao": "..." },
+  "estimatedCost": "R$ XX/mês",
+  "explanation": "texto explicativo ao usuário"
+}
+
+Se não for uma ação direta (apenas pergunta/análise), responda normalmente sem JSON.
+Sempre responda em português brasileiro.`;
+}
+
+async function callClaude(systemPrompt, userMessage) {
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system: systemPrompt,
+      messages: [
+        ...state.messages.slice(-6).filter(m=>m.type!=='ai' || !m.extra).map(m => ({
+          role: m.type === 'user' ? 'user' : 'assistant',
+          content: m.text
+        })),
+        { role: 'user', content: userMessage }
+      ]
+    })
+  });
+
+  if (!response.ok) throw new Error(`API error ${response.status}`);
+  const data = await response.json();
+  return data.content[0].text;
+}
+
+function handleAIResponse(text) {
+  const planMatch = text.match(/AÇÃO: JSON_PLAN\s*\n([\s\S]+?)(?:\n\n|$)/);
+  
+  if (planMatch) {
+    try {
+      const plan = JSON.parse(planMatch[1]);
+      const cleanText = text.replace(/AÇÃO: JSON_PLAN[\s\S]+/, plan.explanation || '');
+      
+      addMessage('ai', cleanText || `Aqui está o plano para ${plan.action} o recurso **${plan.resource}**:`, {
+        type: 'plan',
+        steps: plan.steps,
+        details: plan.details,
+        resourceType: plan.resource,
+        estimatedCost: plan.estimatedCost,
+        action: plan.action
+      });
+
+      if (plan.estimatedCost) {
+        showToast(`💰 Custo estimado: ${plan.estimatedCost}`, 'info');
+      }
+    } catch {
+      addMessage('ai', text);
+    }
+  } else {
+    addMessage('ai', text);
+  }
+}
+
+/* ─── Execute action (simulate + backend call) ─── */
+async function executeAction(msgId) {
+  const action = state.pendingAction;
+  if (!action) return;
+
+  // Remove confirm buttons
+  const msg = state.messages.find(m => m.id == msgId);
+  if (msg) msg.extra = { type: 'progress', steps: action.steps, done: 0 };
+  renderMessages();
+
+  const progressMsg = state.messages.find(m => m.id == msgId);
+
+  // If connected to real backend
+  if (state.connected && state.config.functionUrl) {
+    try {
+      const res = await fetch(`${state.config.functionUrl}/api/azure-manager`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: action.action,
+          resource: action.resourceType,
+          details: action.details,
+          credentials: {
+            subscriptionId: state.config.subscriptionId,
+            tenantId: state.config.tenantId,
+            clientId: state.config.clientId,
+            clientSecret: state.config.clientSecret
+          }
+        })
+      });
+      const result = await res.json();
+      if (progressMsg) progressMsg.extra = { type: 'result', success: result.success, message: result.message, details: result.details };
+      renderMessages();
+      addResourceToPanel(action.resourceType, result.resourceName || action.details?.name || 'Novo Recurso');
+      addHistoryItem(`${action.action} ${action.resourceType}`, result.success);
+      showToast(result.success ? `✅ ${action.resourceType} criado com sucesso!` : `❌ Erro ao criar recurso`, result.success ? 'success' : 'error');
+    } catch(e) {
+      if (progressMsg) progressMsg.extra = { type: 'result', success: false, message: `Erro de conexão: ${e.message}` };
+      renderMessages();
+    }
+    return;
+  }
+
+  // Simulation mode
+  for (let i = 0; i < action.steps.length; i++) {
+    await sleep(900 + Math.random() * 600);
+    if (progressMsg) { progressMsg.extra.done = i + 1; renderMessages(); }
+  }
+
+  if (progressMsg) {
+    progressMsg.extra = {
+      type: 'result',
+      success: true,
+      message: `✅ ${action.resourceType || 'Recurso'} criado com sucesso! (modo simulação - conecte ao Azure para execução real)`,
+      details: action.details ? JSON.stringify(action.details, null, 2) : null
+    };
+    renderMessages();
+  }
+
+  addResourceToPanel(action.resourceType, action.details?.nome || action.details?.name || 'Recurso-Demo');
+  addHistoryItem(`${action.action || 'criar'} ${action.resourceType}`, true);
+  showToast(`✅ ${action.resourceType} criado (simulação)`, 'success');
+
+  updateMetrics();
+  state.pendingAction = null;
+}
+
+function cancelAction(msgId) {
+  const msg = state.messages.find(m => m.id == msgId);
+  if (msg) { msg.extra = null; renderMessages(); }
+  addMessage('ai', '✋ Operação cancelada. Posso ajudá-lo com outra coisa?');
+  state.pendingAction = null;
+}
+
+/* ─── Panel updates ─── */
+function addResourceToPanel(type, name) {
+  const icons = { VM:'🖥️', Storage:'🗄️', VNet:'🌐', SQL:'🛢️', OpenAI:'🤖', Functions:'⚡', AKS:'☸️', KeyVault:'🔑', AppService:'🌍' };
+  state.resources.push({ type, name, status: 'running' });
+  const list = document.getElementById('resourceList');
+  const item = document.createElement('div');
+  item.className = 'res-item';
+  item.innerHTML = `
+    <div class="res-icon">${icons[type] || '📦'}</div>
+    <div class="res-name">${name}</div>
+    <div class="res-status s-running">ativo</div>`;
+  if (list.querySelector('[style]')) list.innerHTML = '';
+  list.prepend(item);
+}
+
+function addHistoryItem(action, success) {
+  const hist = document.getElementById('actionHistory');
+  if (hist.querySelector('[style]')) hist.innerHTML = '';
+  const item = document.createElement('div');
+  item.className = 'history-item';
+  item.innerHTML = `
+    <div>${success ? '✅' : '❌'} ${action}</div>
+    <div class="history-time">${new Date().toLocaleTimeString('pt-BR')}</div>`;
+  hist.prepend(item);
+  state.history.push({ action, success, time: new Date() });
+}
+
+function updateMetrics() {
+  document.getElementById('metricTotal').textContent = state.resources.length;
+  const cost = state.resources.length * 47;
+  document.getElementById('metricCost').textContent = `R$${cost}`;
+  document.getElementById('metricRegion').textContent = state.config.defaultRegion === 'brazilsouth' ? '🇧🇷 BR Sul' : state.config.defaultRegion || '—';
+}
+
+/* ─── Config Modal ─── */
+function openModal() {
+  document.getElementById('configModal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('configModal').classList.remove('open');
+}
+
+function saveConfig() {
+  const config = {
+    subscriptionId: document.getElementById('subscriptionId').value.trim(),
+    tenantId: document.getElementById('tenantId').value.trim(),
+    clientId: document.getElementById('clientId').value.trim(),
+    clientSecret: document.getElementById('clientSecret').value,
+    defaultRegion: document.getElementById('defaultRegion').value,
+    functionUrl: document.getElementById('functionUrl').value.trim()
+  };
+  state.config = config;
+  localStorage.setItem('azConfig', JSON.stringify(config));
+  setConnected(!!(config.subscriptionId && config.tenantId));
+  closeModal();
+  updateMetrics();
+  showToast('✅ Configurações salvas!', 'success');
+
+  if (state.connected) {
+    addMessage('ai', `🎉 **Conectado ao Azure!**\n\nSubscription: \`${config.subscriptionId.substring(0,8)}...\`\nRegião padrão: **${config.defaultRegion}**\n\nAgora posso executar ações reais no seu ambiente. O que deseja fazer?`);
+  }
+}
+
+function setConnected(val) {
+  state.connected = val;
+  document.getElementById('connectionStatus').textContent = val ? 'Conectado ao Azure' : 'Não conectado';
+  document.querySelector('.status-dot').style.background = val ? 'var(--success)' : 'var(--warning)';
+}
+
+/* ─── Utilities ─── */
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+function autoResize(el) {
+  el.style.height = '';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+}
+function setNav(el, view) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+}
+function clearChat() {
+  state.messages = [];
+  renderWelcome();
+  showToast('💬 Chat limpo', 'info');
+}
+function exportChat() {
+  const text = state.messages.map(m => `[${m.type.toUpperCase()}] ${m.text}`).join('\n\n');
+  const blob = new Blob([text], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `azure-chat-${Date.now()}.txt`;
+  a.click();
+  showToast('📤 Chat exportado!', 'success');
+}
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 4000);
+}
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>
